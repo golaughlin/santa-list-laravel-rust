@@ -1,7 +1,8 @@
 import { Form, Link, router } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import StandingBadge from '../../components/StandingBadge';
+import ToyCombobox from '../../components/ToyCombobox';
 import AppLayout from '../../layouts/AppLayout';
 import { ageOf, formatAddress, fullName, genderLabels, type Child, type Present, type Toy } from '../../types/child';
 
@@ -11,6 +12,10 @@ interface Props {
 }
 
 export default function Show({ child, toys }: Props) {
+    const [wishFormKey, setWishFormKey] = useState(0);
+    const wanted = new Set(child.presents.map((present) => present.toy.name));
+    const available = toys.filter((toy) => !wanted.has(toy));
+
     const remove = () => {
         if (confirm(`Remove ${fullName(child)} from the list?`)) {
             router.delete(`/children/${child.id}`);
@@ -88,25 +93,15 @@ export default function Show({ child, toys }: Props) {
                     action={`/children/${child.id}/presents`}
                     method="post"
                     resetOnSuccess
+                    onSuccess={() => setWishFormKey((key) => key + 1)}
+                    transform={(data) => ({ ...data, toy: catalogueName(toys, String(data.toy ?? '')) })}
                     options={{ preserveScroll: true }}
                     className="flex flex-col gap-3 border-t border-stone-100 pt-4 sm:flex-row sm:items-start dark:border-stone-800"
                 >
                     {({ errors, processing }) => (
                         <>
                             <div className="flex grow flex-col gap-1">
-                                <input
-                                    name="toy"
-                                    list="toy-catalogue"
-                                    autoComplete="off"
-                                    placeholder="Pick a toy or type a new one"
-                                    aria-label="Toy"
-                                    className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
-                                />
-                                <datalist id="toy-catalogue">
-                                    {toys.map((toy) => (
-                                        <option key={toy} value={toy} />
-                                    ))}
-                                </datalist>
+                                <ToyCombobox key={wishFormKey} name="toy" toys={available} invalid={!!errors.toy} />
                                 {errors.toy && <p className="text-sm text-red-600">{errors.toy}</p>}
                             </div>
                             <div className="flex grow flex-col gap-1">
@@ -131,6 +126,13 @@ export default function Show({ child, toys }: Props) {
             </section>
         </AppLayout>
     );
+}
+
+// Reuse the catalogue's spelling so "kite" doesn't become a second "Kite"...
+function catalogueName(toys: string[], typed: string): string {
+    const name = typed.trim();
+
+    return toys.find((toy) => toy.toLowerCase() === name.toLowerCase()) ?? name;
 }
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
