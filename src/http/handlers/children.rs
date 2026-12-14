@@ -8,7 +8,7 @@ use laravel::time::civil::Date;
 use laravel::validation::{Field, RuleError, ValidationRule};
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Child, Gender, Present, Standing};
+use crate::models::{Child, Gender, Present, Standing, Toy};
 use crate::support::countries;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, Enum)]
@@ -147,10 +147,16 @@ pub async fn store(Valid(input): Valid<ChildForm>) -> laravel::Result<Redirect> 
 
 pub async fn show(mut child: Child) -> laravel::Result<Page> {
     child
-        .load(Child::presents.query(|presents| presents.order_by(Present::id)))
+        .load(
+            Child::presents
+                .with(Present::toy)
+                .query(|presents| presents.order_by(Present::id)),
+        )
         .await?;
 
-    Ok(inertia::render("Children/Show", props! { child }))
+    let toys = Toy::query().order_by(Toy::name).pluck(Toy::name).await?;
+
+    Ok(inertia::render("Children/Show", props! { child, toys }))
 }
 
 pub async fn edit(child: Child) -> Page {

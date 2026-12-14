@@ -1,5 +1,5 @@
 use app::http::handlers::children;
-use app::models::{Child, Present, Standing};
+use app::models::{Child, Present, Standing, Toy};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::civil::date;
@@ -186,7 +186,8 @@ async fn the_region_must_belong_to_the_country(app: Application) -> laravel::Res
 #[laravel::test]
 async fn a_child_page_shows_their_wish_list(app: Application) -> laravel::Result<()> {
     let child = Child::factory().create().await?;
-    create!(child.presents() { name: "Red bicycle" }).await?;
+    let bicycle = create!(Toy { name: "Red bicycle" }).await?;
+    create!(child.presents() { toy: &bicycle }).await?;
 
     app.get(route!(children::show, &child)?)
         .await
@@ -194,7 +195,8 @@ async fn a_child_page_shows_their_wish_list(app: Application) -> laravel::Result
         .component("Children/Show")
         .equals("child.id", child.id)
         .has_count("child.presents", 1)
-        .equals("child.presents.0.name", "Red bicycle");
+        .equals("child.presents.0.toy.name", "Red bicycle")
+        .equals("toys", json!(["Red bicycle"]));
 
     Ok(())
 }
@@ -218,7 +220,8 @@ async fn a_child_can_be_moved_to_the_naughty_list(app: Application) -> laravel::
 #[laravel::test]
 async fn removing_a_child_also_removes_their_presents(app: Application) -> laravel::Result<()> {
     let child = Child::factory().create().await?;
-    let present = create!(child.presents() { name: "Sled" }).await?;
+    let sled = Toy::factory().create().await?;
+    let present = create!(child.presents() { toy: &sled }).await?;
 
     app.delete(route!(children::destroy, &child)?)
         .await

@@ -23,6 +23,9 @@ export default function AppLayout({ title, children }: Props) {
                             <Link href="/children" className="hover:underline">
                                 Children
                             </Link>
+                            <Link href="/toys" className="hover:underline">
+                                Toys
+                            </Link>
                         </nav>
                     </div>
                 </header>

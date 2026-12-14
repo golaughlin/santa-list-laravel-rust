@@ -3,13 +3,14 @@ import type { ReactNode } from 'react';
 
 import StandingBadge from '../../components/StandingBadge';
 import AppLayout from '../../layouts/AppLayout';
-import { ageOf, formatAddress, fullName, genderLabels, type Child, type Present } from '../../types/child';
+import { ageOf, formatAddress, fullName, genderLabels, type Child, type Present, type Toy } from '../../types/child';
 
 interface Props {
-    child: Child & { presents: Present[] };
+    child: Child & { presents: (Present & { toy: Toy })[] };
+    toys: string[];
 }
 
-export default function Show({ child }: Props) {
+export default function Show({ child, toys }: Props) {
     const remove = () => {
         if (confirm(`Remove ${fullName(child)} from the list?`)) {
             router.delete(`/children/${child.id}`);
@@ -64,7 +65,9 @@ export default function Show({ child }: Props) {
                         {child.presents.map((present) => (
                             <li key={present.id} className="flex items-start justify-between gap-4 py-3">
                                 <div>
-                                    <p className="font-medium">{present.name}</p>
+                                    <Link href={`/toys/${present.toy.id}`} className="font-medium hover:underline">
+                                        {present.toy.name}
+                                    </Link>
                                     {present.notes && <p className="text-sm text-stone-500">{present.notes}</p>}
                                 </div>
                                 <Link
@@ -92,12 +95,19 @@ export default function Show({ child }: Props) {
                         <>
                             <div className="flex grow flex-col gap-1">
                                 <input
-                                    name="name"
-                                    placeholder="Present, e.g. a red bicycle"
-                                    aria-label="Present"
+                                    name="toy"
+                                    list="toy-catalogue"
+                                    autoComplete="off"
+                                    placeholder="Pick a toy or type a new one"
+                                    aria-label="Toy"
                                     className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm dark:border-stone-700 dark:bg-stone-900"
                                 />
-                                {errors.name && <p className="text-sm text-red-600">{errors.name}</p>}
+                                <datalist id="toy-catalogue">
+                                    {toys.map((toy) => (
+                                        <option key={toy} value={toy} />
+                                    ))}
+                                </datalist>
+                                {errors.toy && <p className="text-sm text-red-600">{errors.toy}</p>}
                             </div>
                             <div className="flex grow flex-col gap-1">
                                 <input

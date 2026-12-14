@@ -2,10 +2,15 @@ export type Gender = 'boy' | 'girl' | 'other';
 
 export type Standing = 'nice' | 'naughty';
 
+export interface Toy {
+    id: number;
+    name: string;
+}
+
 export interface Present {
     id: number;
     child_id: number;
-    name: string;
+    toy_id: number;
     notes: string | null;
 }
 
