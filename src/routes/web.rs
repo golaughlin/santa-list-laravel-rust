@@ -8,7 +8,7 @@ pub fn routes(route: &mut Router) {
 
     resource!(children);
     resource!(children::presents::{store, destroy}).shallow();
-    resource!(toys::{index, show, update, destroy});
+    resource!(toys::{index, store, show, update, destroy});
 
     route.fallback(async || laravel::abort(404));
 }

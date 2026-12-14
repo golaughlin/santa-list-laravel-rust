@@ -1,8 +1,15 @@
 use laravel::inertia::{self, Page, props};
-use laravel::model::update;
+use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::models::{Present, Toy};
+
+#[laravel::input(fills = Toy)]
+#[validate(anyone)]
+pub struct NewToy {
+    #[validate(required, max_length(255), unique(Toy::name))]
+    pub name: String,
+}
 
 #[laravel::input(fills = Toy)]
 #[validate(anyone)]
@@ -21,6 +28,14 @@ pub async fn index() -> laravel::Result<Page> {
         .await?;
 
     Ok(inertia::render("Toys/Index", props! { toys }))
+}
+
+pub async fn store(Valid(input): Valid<NewToy>) -> laravel::Result<Redirect> {
+    let toy = create!(Toy { ..input }).await?;
+
+    inertia::flash("toast", format!("{} was added to the catalogue.", toy.name))?;
+
+    Ok(redirect!(index))
 }
 
 pub async fn show(mut toy: Toy) -> laravel::Result<Page> {

@@ -86,3 +86,31 @@ async fn deleting_a_toy_removes_it_from_every_wish_list(app: Application) -> lar
 
     Ok(())
 }
+
+#[laravel::test]
+async fn a_toy_can_be_added_to_the_catalogue(app: Application) -> laravel::Result<()> {
+    app.post("/toys")
+        .form([("name", "Rocking horse")])
+        .await
+        .assert_redirect_to(route!(toys::index)?);
+
+    app.assert_database_has("toys", json!({ "name": "Rocking horse" }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_toy_needs_a_unique_name(app: Application) -> laravel::Result<()> {
+    create!(Toy { name: "Kite" }).await?;
+
+    app.post("/toys")
+        .form([("name", "Kite")])
+        .await
+        .assert_invalid(&["name"]);
+    app.post("/toys").form([("name", "")]).await.assert_invalid(&["name"]);
+
+    app.assert_database_count("toys", 1).await;
+
+    Ok(())
+}
