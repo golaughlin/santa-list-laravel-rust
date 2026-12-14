@@ -1,17 +1,16 @@
 import { Link } from '@inertiajs/react';
 
+import SortableHeader, { type SortDirection } from '../../components/SortableHeader';
 import StandingBadge from '../../components/StandingBadge';
 import AppLayout from '../../layouts/AppLayout';
 import { ageOf, fullName, type Child, type Standing } from '../../types/child';
 
 type Sort = 'name' | 'age' | 'location' | 'presents';
 
-type Direction = 'asc' | 'desc';
-
 interface ListOptions {
     standing: Standing | null;
     sort: Sort;
-    direction: Direction;
+    direction: SortDirection;
 }
 
 interface Props extends ListOptions {
@@ -76,10 +75,10 @@ export default function Index({ children, standing, sort, direction }: Props) {
                     <table className="w-full text-left text-sm">
                         <thead className="border-b border-stone-200 text-stone-500 dark:border-stone-800">
                             <tr>
-                                <SortableHeader label="Name" column="name" current={current} />
-                                <SortableHeader label="Age" column="age" current={current} />
-                                <SortableHeader label="Location" column="location" current={current} />
-                                <SortableHeader label="Presents" column="presents" current={current} />
+                                <ChildHeader label="Name" column="name" current={current} />
+                                <ChildHeader label="Age" column="age" current={current} />
+                                <ChildHeader label="Location" column="location" current={current} />
+                                <ChildHeader label="Presents" column="presents" current={current} />
                                 <th className="px-4 py-3 font-medium">Standing</th>
                             </tr>
                         </thead>
@@ -109,27 +108,16 @@ export default function Index({ children, standing, sort, direction }: Props) {
     );
 }
 
-function SortableHeader({ label, column, current }: { label: string; column: Sort; current: ListOptions }) {
+function ChildHeader({ label, column, current }: { label: string; column: Sort; current: ListOptions }) {
     const active = current.sort === column;
-    const direction: Direction = active && current.direction === 'asc' ? 'desc' : 'asc';
+    const next: SortDirection = active && current.direction === 'asc' ? 'desc' : 'asc';
 
     return (
-        <th
-            className="px-4 py-3 font-medium"
-            aria-sort={active ? (current.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
-        >
-            <Link
-                href={listUrl({ ...current, sort: column, direction })}
-                preserveScroll
-                className={`inline-flex items-center gap-1 hover:text-stone-900 dark:hover:text-stone-100 ${
-                    active ? 'text-stone-900 dark:text-stone-100' : ''
-                }`}
-            >
-                {label}
-                <span aria-hidden="true" className={active ? '' : 'invisible'}>
-                    {current.direction === 'asc' ? '▲' : '▼'}
-                </span>
-            </Link>
-        </th>
+        <SortableHeader
+            label={label}
+            href={listUrl({ ...current, sort: column, direction: next })}
+            active={active}
+            direction={current.direction}
+        />
     );
 }

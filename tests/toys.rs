@@ -114,3 +114,57 @@ async fn a_new_toy_needs_a_unique_name(app: Application) -> laravel::Result<()> 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_catalogue_can_be_sorted_by_name(app: Application) -> laravel::Result<()> {
+    let sled = create!(Toy { name: "Sled" }).await?;
+    create!(Toy { name: "Kite" }).await?;
+    Present::factory().for_(Present::toy, &sled).create().await?;
+
+    app.get("/toys?sort=name&direction=asc")
+        .await
+        .assert_inertia()
+        .equals("toys.0.name", "Kite")
+        .equals("toys.1.name", "Sled")
+        .equals("sort", "name")
+        .equals("direction", "asc");
+
+    app.get("/toys?sort=name&direction=desc")
+        .await
+        .assert_inertia()
+        .equals("toys.0.name", "Sled");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_catalogue_can_list_the_least_wanted_toys_first(app: Application) -> laravel::Result<()> {
+    let sled = create!(Toy { name: "Sled" }).await?;
+    create!(Toy { name: "Kite" }).await?;
+    Present::factory().for_(Present::toy, &sled).create().await?;
+
+    app.get("/toys?direction=asc")
+        .await
+        .assert_inertia()
+        .equals("toys.0.name", "Kite")
+        .equals("sort", "wanted")
+        .equals("direction", "asc");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_toy_sort_falls_back_to_most_wanted(app: Application) -> laravel::Result<()> {
+    let sled = create!(Toy { name: "Sled" }).await?;
+    create!(Toy { name: "Kite" }).await?;
+    Present::factory().for_(Present::toy, &sled).create().await?;
+
+    app.get("/toys?sort=price&direction=sideways")
+        .await
+        .assert_inertia()
+        .equals("toys.0.name", "Sled")
+        .equals("sort", "wanted")
+        .equals("direction", "desc");
+
+    Ok(())
+}

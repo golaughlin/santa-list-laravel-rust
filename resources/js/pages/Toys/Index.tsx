@@ -1,18 +1,41 @@
 import { Form, Link } from '@inertiajs/react';
 
+import SortableHeader, { type SortDirection } from '../../components/SortableHeader';
 import AppLayout from '../../layouts/AppLayout';
 import type { Toy } from '../../types/child';
 
-interface Props {
+type Sort = 'wanted' | 'name';
+
+interface ListOptions {
+    sort: Sort;
+    direction: SortDirection;
+}
+
+interface Props extends ListOptions {
     toys: (Toy & { presents_count: number })[];
 }
 
-export default function Index({ toys }: Props) {
+const firstDirection: Record<Sort, SortDirection> = { wanted: 'desc', name: 'asc' };
+
+function listUrl({ sort, direction }: ListOptions): string {
+    const params = new URLSearchParams();
+
+    if (sort !== 'wanted') params.set('sort', sort);
+    if (direction !== 'desc') params.set('direction', direction);
+
+    const query = params.toString();
+
+    return query ? `/toys?${query}` : '/toys';
+}
+
+export default function Index({ toys, sort, direction }: Props) {
+    const current = { sort, direction };
+
     return (
         <AppLayout title="Toys">
             <div className="flex flex-col gap-1">
                 <h1 className="text-2xl font-semibold">Toys</h1>
-                <p className="text-sm text-stone-500">Every toy in the catalogue, most wanted first.</p>
+                <p className="text-sm text-stone-500">Every toy in the catalogue. Click a column to sort it.</p>
             </div>
 
             <Form
@@ -56,8 +79,8 @@ export default function Index({ toys }: Props) {
                     <table className="w-full text-left text-sm">
                         <thead className="border-b border-stone-200 text-stone-500 dark:border-stone-800">
                             <tr>
-                                <th className="px-4 py-3 font-medium">Toy</th>
-                                <th className="px-4 py-3 font-medium">Children who want it</th>
+                                <ToyHeader label="Toy" column="name" current={current} />
+                                <ToyHeader label="Children who want it" column="wanted" current={current} />
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
@@ -76,5 +99,20 @@ export default function Index({ toys }: Props) {
                 </div>
             )}
         </AppLayout>
+    );
+}
+
+function ToyHeader({ label, column, current }: { label: string; column: Sort; current: ListOptions }) {
+    const active = current.sort === column;
+    const flipped: SortDirection = current.direction === 'asc' ? 'desc' : 'asc';
+    const next = active ? flipped : firstDirection[column];
+
+    return (
+        <SortableHeader
+            label={label}
+            href={listUrl({ sort: column, direction: next })}
+            active={active}
+            direction={current.direction}
+        />
     );
 }
